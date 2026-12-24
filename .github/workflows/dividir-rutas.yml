@@ -1,0 +1,81 @@
+# Divide las rutas del día por código postal en SpeedX POS y les pone nombre con los últimos dígitos del ZIP.
+# Manual: Actions → «Dividir rutas por código postal» → Run workflow (primero en «vista_previa»).
+# Solo manual (sin horario automático). Lo más cómodo es el programa «Divisor de rutas» de escritorio, que además
+# junta el mismo ZIP entre rutas y permite unir códigos postales.
+# Ajustes opcionales por ciudad: DIVIDIR_DIGITOS_<CIUDAD> (por defecto 3), DIVIDIR_MIN_<CIUDAD> (0 = no unir ZIP pequeños).
+name: Dividir rutas por código postal
+
+on:
+  workflow_dispatch:
+    inputs:
+      ciudad:
+        description: "Ciudad"
+        type: choice
+        options: [HSV, BHM, MEM, TCL]
+        default: HSV
+      modo:
+        description: "vista_previa = solo muestra el plan · dividir = lo hace en SpeedX"
+        type: choice
+        options: [vista_previa, dividir]
+        default: vista_previa
+      fecha:
+        description: "Fecha de las rutas YYYY-MM-DD (vacío = hoy en Alabama)"
+        type: string
+        required: false
+      digitos:
+        description: "Dígitos finales del ZIP en el nombre"
+        type: choice
+        options: ["3", "2"]
+        default: "3"
+      min_paquetes:
+        description: "Unir un ZIP con menos de N paquetes al más cercano (0 = nunca)"
+        type: string
+        default: "0"
+
+permissions:
+  contents: read
+
+jobs:
+  dividir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        ciudad: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.ciudad) || '["HSV","BHM","MEM","TCL"]') }}
+    concurrency:
+      group: dividir-rutas-${{ matrix.ciudad }}
+      cancel-in-progress: false
+    steps:
+      - name: ¿Toca correr ${{ matrix.ciudad }}?
+        id: d
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ vars[format('DIVIDIR_AUTO_{0}', matrix.ciudad)] }}" = "true" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"; echo "${{ matrix.ciudad }}: automático apagado (DIVIDIR_AUTO_${{ matrix.ciudad }} no es true)."
+          fi
+      - if: steps.d.outputs.run == 'true'
+        uses: actions/checkout@v4
+      - if: steps.d.outputs.run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - if: steps.d.outputs.run == 'true'
+        run: python -m pip install -r requirements.txt
+      - if: steps.d.outputs.run == 'true'
+        name: Pruebas
+        run: python -m unittest test_dividir_rutas -v
+      - if: steps.d.outputs.run == 'true'
+        name: Dividir rutas de ${{ matrix.ciudad }}
+        run: python dividir_rutas.py
+        env:
+          FACILIDAD: ${{ vars[format('FACILIDAD_{0}', matrix.ciudad)] || matrix.ciudad }}
+          MODO: ${{ github.event_name == 'workflow_dispatch' && inputs.modo || 'dividir' }}
+          FECHA_RUTAS: ${{ inputs.fecha || '' }}
+          DIGITOS: ${{ inputs.digitos || vars[format('DIVIDIR_DIGITOS_{0}', matrix.ciudad)] || '3' }}
+          MIN_PAQUETES: ${{ inputs.min_paquetes || vars[format('DIVIDIR_MIN_{0}', matrix.ciudad)] || '0' }}
+          SPEEDX_USUARIO: ${{ secrets[matrix.ciudad == 'HSV' && 'SPEEDX_USUARIO' || format('SPEEDX_USUARIO_{0}', matrix.ciudad)] }}
+          SPEEDX_CLAVE: ${{ secrets[matrix.ciudad == 'HSV' && 'SPEEDX_CLAVE' || format('SPEEDX_CLAVE_{0}', matrix.ciudad)] }}

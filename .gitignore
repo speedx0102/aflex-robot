@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+config.ini
+retorno.ini
+salida/
+.retorno*
+.env

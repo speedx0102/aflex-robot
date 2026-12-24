@@ -1,0 +1,118 @@
+name: Route Parcel a Retorno v28 · 1am y 9am Alabama
+
+on:
+  schedule:
+    # Minutos fuera de :00 — GitHub retrasa horas (o salta) las tareas programadas a la hora en punto.
+    - cron: '13 1 * * *'   # cierre del día anterior
+      timezone: America/Chicago
+    - cron: '43 8 * * *'   # repite ayer para captar RETURNED_SORT_CENTER de la mañana
+      timezone: America/Chicago
+    - cron: '27 12 * * *'  # respaldo: si las de la madrugada no corrieron o fallaron
+      timezone: America/Chicago
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "Comprobar código sin datos, o sincronizar SpeedX con Retorno"
+        type: choice
+        options:
+          - comprobar
+          - sincronizar
+        default: comprobar
+      fecha:
+        description: "Opcional YYYY-MM-DD. Vacío = ayer en Alabama"
+        type: string
+        required: false
+      solo_nomina:
+        description: "Solo nómina: no crea ni cierra retornos (para semanas viejas)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: archuvo-retorno-diario
+  cancel-in-progress: false
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Pruebas sin llamadas a producción
+        run: python -m unittest discover -v
+
+  sincronizar:
+    needs: pruebas
+    if: vars.SYNC_ACTIVA == 'true' && (github.event_name == 'schedule' || inputs.modo == 'sincronizar')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Descargar el Route Parcel de ayer en Alabama y cargarlo en Retorno v28
+        run: python sync_route_parcel.py
+        env:
+          SPEEDX_USUARIO: ${{ secrets.SPEEDX_USUARIO }}
+          SPEEDX_CLAVE: ${{ secrets.SPEEDX_CLAVE }}
+          SYNC_EMAIL: ${{ secrets.SYNC_EMAIL }}
+          SYNC_PASSWORD: ${{ secrets.SYNC_PASSWORD }}
+          FECHA_MANUAL: ${{ inputs.fecha }}
+          SOLO_NOMINA: ${{ inputs.solo_nomina }}
+
+  responsables:
+    # Después de cargar el Route Parcel: revisa en el Operation Log de SpeedX quién tiene cada paquete pendiente.
+    needs: sincronizar
+    # 1am: última verificación del día anterior, justo después de cargar su Route Parcel. 9am también; 1pm, 5pm y 9pm en verificar-responsables.yml.
+    # Ahorro de minutos: solo en la corrida de la 1 am (y a mano si no es «solo nómina»).
+    if: vars.SYNC_ACTIVA == 'true' && vars.VERIFICAR_RESPONSABLES != 'false' && ((github.event_name == 'schedule' && github.event.schedule == '13 1 * * *') || (github.event_name == 'workflow_dispatch' && inputs.modo == 'sincronizar' && inputs.solo_nomina != true))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Verificar responsables con el Operation Log de SpeedX POS
+        run: python verificar_responsables.py
+        env:
+          SPEEDX_USUARIO: ${{ secrets.SPEEDX_USUARIO }}
+          SPEEDX_CLAVE: ${{ secrets.SPEEDX_CLAVE }}
+          SYNC_EMAIL: ${{ secrets.SYNC_EMAIL }}
+          SYNC_PASSWORD: ${{ secrets.SYNC_PASSWORD }}
+          OPERADORES_ALMACEN: ${{ vars.OPERADORES_ALMACEN }}
+          DIAS_VERIFICAR: ${{ vars.DIAS_VERIFICAR }}
+          PAUSA_SPEEDX: ${{ vars.PAUSA_SPEEDX }}
+          MAX_CONSULTAS: ${{ vars.MAX_CONSULTAS }}
+
+  reclamos:
+    needs: pruebas
+    if: vars.SYNC_ACTIVA == 'true' && (github.event_name == 'schedule' || (inputs.modo == 'sincronizar' && inputs.solo_nomina != true))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Tickets PPC «Esperando respuesta» de SpeedX a los Claims de los drivers
+        run: python sync_tickets_ppc.py
+        env:
+          SPEEDX_USUARIO: ${{ secrets.SPEEDX_USUARIO }}
+          SPEEDX_CLAVE: ${{ secrets.SPEEDX_CLAVE }}
+          SYNC_EMAIL: ${{ secrets.SYNC_EMAIL }}
+          SYNC_PASSWORD: ${{ secrets.SYNC_PASSWORD }}

@@ -1,0 +1,47 @@
+# Retorno MEM (Memphis) · Route Parcel 1am y 9am Alabama (verificación del dashboard 1am, 9am, 1pm, 5pm y 9pm). Mismo robot que Huntsville, con la base y el usuario de SpeedX de Memphis.
+# Configuración (Settings → Secrets and variables → Actions):
+#   Secrets:   SPEEDX_USUARIO_MEM, SPEEDX_CLAVE_MEM, SYNC_EMAIL_MEM, SYNC_PASSWORD_MEM
+#   Variables: SUPABASE_URL_MEM, SUPABASE_KEY_MEM, SYNC_ACTIVA_MEM=true
+#   Opcionales: FACILIDAD_MEM (por defecto MEM), OPERADORES_ALMACEN_MEM, VERIFICAR_RESPONSABLES_MEM=false para pausar el Operation Log
+name: Retorno MEM · Memphis
+
+on:
+  schedule:
+    - cron: '20 1 * * *'
+      timezone: America/Chicago
+    - cron: '20 9 * * *'
+      timezone: America/Chicago
+  workflow_dispatch:
+    inputs:
+      fecha:
+        description: "Opcional YYYY-MM-DD. Vacío = ayer en Alabama"
+        type: string
+        required: false
+      solo_nomina:
+        description: "Solo nómina: no crea ni cierra retornos (para semanas viejas)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: archuvo-retorno-mem
+  cancel-in-progress: false
+
+jobs:
+  ciudad:
+    if: vars.SYNC_ACTIVA_MEM == 'true'
+    uses: ./.github/workflows/ciudad-reutilizable.yml
+    with:
+      ciudad: MEM
+      facilidad: ${{ vars.FACILIDAD_MEM || 'MEM' }}
+      supabase_url: ${{ vars.SUPABASE_URL_MEM }}
+      supabase_key: ${{ vars.SUPABASE_KEY_MEM }}
+      operadores_almacen: ${{ vars.OPERADORES_ALMACEN_MEM }}
+      # Verifica después de cargar el Route Parcel a la 1am (cierre del día anterior) y a las 9am. 1pm, 5pm y 9pm: verificar-responsables.yml.
+      verificar: ${{ vars.VERIFICAR_RESPONSABLES_MEM != 'false' }}
+      fecha: ${{ inputs.fecha || '' }}
+      solo_nomina: ${{ inputs.solo_nomina == true }}
+    secrets:
+      SPEEDX_USUARIO: ${{ secrets.SPEEDX_USUARIO_MEM }}
+      SPEEDX_CLAVE: ${{ secrets.SPEEDX_CLAVE_MEM }}
+      SYNC_EMAIL: ${{ secrets.SYNC_EMAIL_MEM }}
+      SYNC_PASSWORD: ${{ secrets.SYNC_PASSWORD_MEM }}

@@ -1,0 +1,47 @@
+# Retorno TCL (Tuscaloosa) · Route Parcel 1am y 9am Alabama (verificación del dashboard 1am, 9am, 1pm, 5pm y 9pm). Mismo robot que Huntsville, con la base y el usuario de SpeedX de Tuscaloosa.
+# Configuración (Settings → Secrets and variables → Actions):
+#   Secrets:   SPEEDX_USUARIO_TCL, SPEEDX_CLAVE_TCL, SYNC_EMAIL_TCL, SYNC_PASSWORD_TCL
+#   Variables: SUPABASE_URL_TCL, SUPABASE_KEY_TCL, SYNC_ACTIVA_TCL=true
+#   Opcionales: FACILIDAD_TCL (por defecto TCL), OPERADORES_ALMACEN_TCL, VERIFICAR_RESPONSABLES_TCL=false para pausar el Operation Log
+name: Retorno TCL · Tuscaloosa
+
+on:
+  schedule:
+    - cron: '30 1 * * *'
+      timezone: America/Chicago
+    - cron: '30 9 * * *'
+      timezone: America/Chicago
+  workflow_dispatch:
+    inputs:
+      fecha:
+        description: "Opcional YYYY-MM-DD. Vacío = ayer en Alabama"
+        type: string
+        required: false
+      solo_nomina:
+        description: "Solo nómina: no crea ni cierra retornos (para semanas viejas)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: archuvo-retorno-tcl
+  cancel-in-progress: false
+
+jobs:
+  ciudad:
+    if: vars.SYNC_ACTIVA_TCL == 'true'
+    uses: ./.github/workflows/ciudad-reutilizable.yml
+    with:
+      ciudad: TCL
+      facilidad: ${{ vars.FACILIDAD_TCL || 'TCL' }}
+      supabase_url: ${{ vars.SUPABASE_URL_TCL }}
+      supabase_key: ${{ vars.SUPABASE_KEY_TCL }}
+      operadores_almacen: ${{ vars.OPERADORES_ALMACEN_TCL }}
+      # Verifica después de cargar el Route Parcel a la 1am (cierre del día anterior) y a las 9am. 1pm, 5pm y 9pm: verificar-responsables.yml.
+      verificar: ${{ vars.VERIFICAR_RESPONSABLES_TCL != 'false' }}
+      fecha: ${{ inputs.fecha || '' }}
+      solo_nomina: ${{ inputs.solo_nomina == true }}
+    secrets:
+      SPEEDX_USUARIO: ${{ secrets.SPEEDX_USUARIO_TCL }}
+      SPEEDX_CLAVE: ${{ secrets.SPEEDX_CLAVE_TCL }}
+      SYNC_EMAIL: ${{ secrets.SYNC_EMAIL_TCL }}
+      SYNC_PASSWORD: ${{ secrets.SYNC_PASSWORD_TCL }}

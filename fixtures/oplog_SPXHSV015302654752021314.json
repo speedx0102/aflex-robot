@@ -1,0 +1,219 @@
+[
+{
+"id": 26841219,
+"operationType": "SCAN_TO_ROUTE",
+"operator": "Driver Uno Prueba ",
+"remarks": "Route:[ 1021-HSV002-batch8296:B 24 UNO ]",
+"operationDate": 1792588114000
+},
+{
+"id": 26837763,
+"operationType": "scan add parcel to route",
+"operator": "Driver Uno Prueba ",
+"remarks": "scan success",
+"operationDate": 1792588104000
+},
+{
+"id": 26055924,
+"operationType": "LOADING_SCAN_FAIL",
+"operator": "Driver Uno Prueba ",
+"remarks": "originalRoute:[ 1018-HSV002-batch8079:F 56 DOS EJEMPLO ], originalFleet:[ HSV ONTIMEY INC ], originalDriver:[ Driver Dos  Prueba Ejemplo  ]",
+"operationDate": 1792585923000
+},
+{
+"id": 26054753,
+"operationType": "LOADING_SCAN_FAIL",
+"operator": "Driver Uno Prueba ",
+"remarks": "originalRoute:[ 1018-HSV002-batch8079:F 56 DOS EJEMPLO ], originalFleet:[ HSV ONTIMEY INC ], originalDriver:[ Driver Dos  Prueba Ejemplo  ]",
+"operationDate": 1792585920000
+},
+{
+"id": 26053865,
+"operationType": "LOADING_SCAN_FAIL",
+"operator": "Driver Uno Prueba ",
+"remarks": "originalRoute:[ 1018-HSV002-batch8079:F 56 DOS EJEMPLO ], originalFleet:[ HSV ONTIMEY INC ], originalDriver:[ Driver Dos  Prueba Ejemplo  ]",
+"operationDate": 1792585918000
+},
+{
+"id": 26053304,
+"operationType": "LOADING_SCAN_FAIL",
+"operator": "Driver Uno Prueba ",
+"remarks": "originalRoute:[ 1018-HSV002-batch8079:F 56 DOS EJEMPLO ], originalFleet:[ HSV ONTIMEY INC ], originalDriver:[ Driver Dos  Prueba Ejemplo  ]",
+"operationDate": 1792585915000
+},
+{
+"id": 30629767,
+"operationType": "FIX_ROUTE",
+"operator": "refreshRoute",
+"remarks": "GEOCODED with  [HSV002]",
+"operationDate": 1792494061000
+},
+{
+"id": 30627494,
+"operationType": "FORCE_REFRESH_STATUS",
+"operator": "dominguez",
+"remarks": "[HSV]: Triggered Force Reset Parcels Status & Route",
+"operationDate": 1792494049000
+},
+{
+"id": 27022462,
+"operationType": "FIX_ROUTE_EXPIRE",
+"operator": "refreshRoute",
+"remarks": "Refreshed by expired fix route and obtained [HSV002]",
+"operationDate": 1792491074000
+},
+{
+"id": 27022450,
+"operationType": "FIX_ROUTE",
+"operator": "refreshRoute",
+"remarks": "GEOCODED with  [HSV002]",
+"operationDate": 1792491074000
+},
+{
+"id": 27001237,
+"operationType": "RETURN_SORTING_CENTER",
+"operator": "_POS_SYS",
+"remarks": null,
+"operationDate": 1792491033000
+},
+{
+"id": 27001224,
+"operationType": "EXCEPTION_RETURN_PARCEL",
+"operator": "dominguez",
+"remarks": "[HSV]: Return Batch scanned in type [RETURN_TO_DISTRIBUTION_CENTER]",
+"operationDate": 1792491033000
+},
+{
+"id": 5894188,
+"operationType": "UNDELIVERABLE",
+"operator": "Driver Dos  Prueba Ejemplo ",
+"remarks": "Route:[ 1018-HSV002-batch8079:F 56 DOS EJEMPLO ], event: 57607 Business Closed",
+"operationDate": 1792368876000
+},
+{
+"id": 17912490,
+"operationType": "LOADING_SCAN_SUCCESS",
+"operator": "Driver Dos  Prueba Ejemplo ",
+"remarks": "Route:[ 1018-HSV002-batch8079:F 56 DOS EJEMPLO ]",
+"operationDate": 1792325411000
+},
+{
+"id": 17041882,
+"operationType": "DELIVER_DISPATCH",
+"operator": "dominguez",
+"remarks": "1018-HSV002-batch8079:F 56 DOS EJEMPLO has been dispatched to HSV ONTIMEY INC / Driver Dos  Prueba Ejemplo ",
+"operationDate": 1792322806000
+},
+{
+"id": 4985912,
+"operationType": "ADD_ADDITIONAL_PARCEL",
+"operator": "Driver Tres  prueba ",
+"remarks": "Route:[ 1018-HSV002-batch7886 FUNERARIA MORI FELIZ ]",
+"operationDate": 1792277801000
+},
+{
+"id": 4700271,
+"operationType": "scan add parcel to route",
+"operator": "Driver Tres  prueba ",
+"remarks": "scan success",
+"operationDate": 1792276433000
+},
+{
+"id": 18546543,
+"operationType": "DELIVER_DISPATCH",
+"operator": "dominguez",
+"remarks": "1017-HSV002-batch7800:I 56 Y 24-2 MAYRA has been dispatched to HSV ONTIMEY INC / Maira  Cabrera",
+"operationDate": 1792236420000
+},
+{
+"id": 16791237,
+"operationType": "FINALIZE_BATCH",
+"operator": "dominguez",
+"remarks": "[HSV]: Closed the batch [HSV-20261016-1]",
+"operationDate": 1792231314000
+},
+{
+"id": 13643312,
+"operationType": "POS_PUSH_CONTAINER_TO_BATCH",
+"operator": "_POS_SYS",
+"remarks": "[HSV]: Container [CTN-96-FR-M-261017-ATL-HSV-HSV002-3] pushed by POS and added to batch [HSV-20261016-1]",
+"operationDate": 1792218965000
+},
+{
+"id": 13611566,
+"operationType": "DISPATCH_TMS_SUBMIT",
+"operator": "TMS",
+"remarks": "[ATL]: Dispatch TMS submit",
+"operationDate": 1792218962000
+},
+{
+"id": 13531656,
+"operationType": "TMS_LOAD_SCAN",
+"operator": "sheng chen",
+"remarks": "[ATL]: TMS load scan",
+"operationDate": 1792218735000
+},
+{
+"id": 10256447,
+"operationType": "SCAN_PARCEL_TO_CONTAINER",
+"operator": "ATL_OP62",
+"remarks": "[ATL]: Parcel to container scanned in containerNum [CTN-96-FR-M-261017-ATL-HSV-HSV002-3], result success",
+"operationDate": 1792207346000
+},
+{
+"id": 4757303,
+"operationType": "SCAN_INBOUND_PARCEL",
+"operator": "ATL_OP4",
+"remarks": "[ATL]: Inbound Parcel scanned in batch code [261016-C-ATL-HSV-14-1] and batch mode [FIX_ROUTE]",
+"operationDate": 1792189204000
+},
+{
+"id": 79355,
+"operationType": "TMS_UNLOAD_SCAN",
+"operator": "sheng chen",
+"remarks": "[ATL]: TMS unload scan",
+"operationDate": 1792166746000
+},
+{
+"id": 21008313,
+"operationType": "CREATE_RECEIVING_V2",
+"operator": "ATL_OP39",
+"remarks": "[ATL]: Conducted Receiving 2.0 in batch code [R261016000002ATL0154]",
+"operationDate": 1792157359000
+},
+{
+"id": 2181737,
+"operationType": "DISPATCH_TMS_SUBMIT",
+"operator": "TMS",
+"remarks": "[ORD]: Dispatch TMS submit",
+"operationDate": 1792090028000
+},
+{
+"id": 1574121,
+"operationType": "TMS_LOAD_SCAN",
+"operator": "Manual1",
+"remarks": "[ORD]: TMS load scan",
+"operationDate": 1792087434000
+},
+{
+"id": 14899348,
+"operationType": "SCAN_PARCEL_TO_CONTAINER",
+"operator": "system",
+"remarks": "[ORD]: Scanned into container [CTN-2-FF-A-261015-ORD-ATL-4]",
+"operationDate": 1792052662000
+},
+{
+"id": 14552725,
+"operationType": "SCAN_INBOUND_PARCEL",
+"operator": "system",
+"remarks": "[ORD]: Inbound Parcel scanned in batch code [261015-C-ORD-ATL-00-1] and batch mode [FIX_ROUTE]",
+"operationDate": 1792051565000
+},
+{
+"id": 6407542,
+"operationType": "CREATE_LABEL",
+"operator": "RPS api",
+"remarks": "Label created",
+"operationDate": 1791591789000
+}
+]

@@ -1,0 +1,133 @@
+# Pasos de una ciudad (BHM, MEM, TCL…). No corre solo: lo llaman retorno-bhm.yml, retorno-mem.yml y retorno-tcl.yml.
+# Cada ciudad usa SU base de datos (SUPABASE_URL_<CIUDAD>) y SU usuario de SpeedX (secretos *_<CIUDAD>).
+name: Ciudad (reutilizable)
+
+on:
+  workflow_call:
+    inputs:
+      ciudad:
+        type: string
+        required: true
+      facilidad:
+        type: string
+        required: true
+      supabase_url:
+        type: string
+        required: true
+      supabase_key:
+        type: string
+        required: true
+      operadores_almacen:
+        type: string
+        required: false
+        default: ""
+      verificar:
+        type: boolean
+        required: false
+        default: true
+      fecha:
+        type: string
+        required: false
+        default: ""
+      solo_nomina:
+        type: boolean
+        required: false
+        default: false
+    secrets:
+      SPEEDX_USUARIO:
+        required: true
+      SPEEDX_CLAVE:
+        required: true
+      SYNC_EMAIL:
+        required: true
+      SYNC_PASSWORD:
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  FACILIDAD: ${{ inputs.facilidad }}
+  SUPABASE_URL: ${{ inputs.supabase_url }}
+  SUPABASE_PUBLISHABLE_KEY: ${{ inputs.supabase_key }}
+  SPEEDX_USUARIO: ${{ secrets.SPEEDX_USUARIO }}
+  SPEEDX_CLAVE: ${{ secrets.SPEEDX_CLAVE }}
+  SYNC_EMAIL: ${{ secrets.SYNC_EMAIL }}
+  SYNC_PASSWORD: ${{ secrets.SYNC_PASSWORD }}
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Pruebas sin llamadas a producción
+        run: python -m unittest discover -v
+      - name: Revisar la configuración de ${{ inputs.ciudad }}
+        # Sin esto, una variable vacía haría que el robot usara la base de Huntsville (valor por defecto).
+        run: |
+          python - <<'PY'
+          import os, sys
+          falta = [n for n in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "FACILIDAD", "SPEEDX_USUARIO",
+                               "SPEEDX_CLAVE", "SYNC_EMAIL", "SYNC_PASSWORD") if not os.environ.get(n, "").strip()]
+          if falta:
+              sys.exit("Falta configurar para ${{ inputs.ciudad }}: " + ", ".join(falta))
+          if "pdamimmugidhdobqjpig" in os.environ["SUPABASE_URL"]:
+              sys.exit("SUPABASE_URL_${{ inputs.ciudad }} apunta a la base de Huntsville. Pon la de ${{ inputs.ciudad }}.")
+          print("Configuración de ${{ inputs.ciudad }} completa.")
+          PY
+
+  sincronizar:
+    needs: pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Route Parcel de ayer → Retorno ${{ inputs.ciudad }}
+        run: python sync_route_parcel.py
+        env:
+          FECHA_MANUAL: ${{ inputs.fecha }}
+          SOLO_NOMINA: ${{ inputs.solo_nomina }}
+
+  responsables:
+    needs: sincronizar
+    if: inputs.verificar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Verificar responsables con el Operation Log (${{ inputs.ciudad }})
+        run: python verificar_responsables.py
+        env:
+          OPERADORES_ALMACEN: ${{ inputs.operadores_almacen }}
+          PAUSA_SPEEDX: ${{ vars.PAUSA_SPEEDX }}
+          MAX_CONSULTAS: ${{ vars.MAX_CONSULTAS }}
+
+  reclamos:
+    needs: pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Tickets PPC «Esperando respuesta» → Claims ${{ inputs.ciudad }}
+        run: python sync_tickets_ppc.py

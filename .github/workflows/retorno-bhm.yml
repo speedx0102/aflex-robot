@@ -1,0 +1,47 @@
+# Retorno BHM (Birmingham) · Route Parcel 1am y 9am Alabama (verificación del dashboard 1am, 9am, 1pm, 5pm y 9pm). Mismo robot que Huntsville, con la base y el usuario de SpeedX de Birmingham.
+# Configuración (Settings → Secrets and variables → Actions):
+#   Secrets:   SPEEDX_USUARIO_BHM, SPEEDX_CLAVE_BHM, SYNC_EMAIL_BHM, SYNC_PASSWORD_BHM
+#   Variables: SUPABASE_URL_BHM, SUPABASE_KEY_BHM, SYNC_ACTIVA_BHM=true
+#   Opcionales: FACILIDAD_BHM (por defecto BHM), OPERADORES_ALMACEN_BHM, VERIFICAR_RESPONSABLES_BHM=false para pausar el Operation Log
+name: Retorno BHM · Birmingham
+
+on:
+  schedule:
+    - cron: '10 1 * * *'
+      timezone: America/Chicago
+    - cron: '10 9 * * *'
+      timezone: America/Chicago
+  workflow_dispatch:
+    inputs:
+      fecha:
+        description: "Opcional YYYY-MM-DD. Vacío = ayer en Alabama"
+        type: string
+        required: false
+      solo_nomina:
+        description: "Solo nómina: no crea ni cierra retornos (para semanas viejas)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: archuvo-retorno-bhm
+  cancel-in-progress: false
+
+jobs:
+  ciudad:
+    if: vars.SYNC_ACTIVA_BHM == 'true'
+    uses: ./.github/workflows/ciudad-reutilizable.yml
+    with:
+      ciudad: BHM
+      facilidad: ${{ vars.FACILIDAD_BHM || 'BHM' }}
+      supabase_url: ${{ vars.SUPABASE_URL_BHM }}
+      supabase_key: ${{ vars.SUPABASE_KEY_BHM }}
+      operadores_almacen: ${{ vars.OPERADORES_ALMACEN_BHM }}
+      # Verifica después de cargar el Route Parcel a la 1am (cierre del día anterior) y a las 9am. 1pm, 5pm y 9pm: verificar-responsables.yml.
+      verificar: ${{ vars.VERIFICAR_RESPONSABLES_BHM != 'false' }}
+      fecha: ${{ inputs.fecha || '' }}
+      solo_nomina: ${{ inputs.solo_nomina == true }}
+    secrets:
+      SPEEDX_USUARIO: ${{ secrets.SPEEDX_USUARIO_BHM }}
+      SPEEDX_CLAVE: ${{ secrets.SPEEDX_CLAVE_BHM }}
+      SYNC_EMAIL: ${{ secrets.SYNC_EMAIL_BHM }}
+      SYNC_PASSWORD: ${{ secrets.SYNC_PASSWORD_BHM }}
