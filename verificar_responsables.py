@@ -28,13 +28,25 @@ MAX_ERRORES_SEGUIDOS = 5   # si SpeedX falla 5 veces seguidas, se para la corrid
 
 class Freno(RuntimeError):
     """SpeedX pidió parar (sesión vencida, acceso negado, demasiadas solicitudes o captcha). No se insiste."""
+
+
+class HistorialCerrado(Freno):
+    """Desde el 24 dic 2026 SpeedX no deja leer el Operation Log fuera de su página. No se insiste ni se intenta pasar:
+    las deudas las revisa AFLEX Managers Portal con la Lista de parcelas."""
+
+
 DIAS = int(os.environ.get("DIAS_VERIFICAR") or 10)
+
+
+CERRADO = "SpeedX no deja consultar el Operation Log"
 
 
 def operation_log(s, tracking):
     r = s.get(sx.BASE + "/pos-exchange-api/web/dms/getLabelInfo/" + tracking, timeout=60,
               headers={"Referer": sx.BASE + "/dms/track/list"})
-    if r.status_code in (401, 403, 429):
+    if r.status_code == 403:   # la sesión es buena (acaba de entrar): SpeedX niega esta consulta
+        raise HistorialCerrado("SpeedX no deja consultar el Operation Log (HTTP 403)")
+    if r.status_code in (401, 429):
         raise Freno("SpeedX respondió HTTP %d (sesión vencida, acceso negado o demasiadas solicitudes)." % r.status_code)
     if r.status_code != 200:
         raise RuntimeError("SpeedX Operation Log: HTTP %d." % r.status_code)
@@ -42,6 +54,8 @@ def operation_log(s, tracking):
         j = r.json()
     except ValueError:
         raise Freno("SpeedX respondió una página en vez de datos (¿sesión vencida o captcha?).") from None
+    if isinstance(j, dict) and "request signature" in str(j.get("msg") or j.get("message") or "").lower():
+        raise HistorialCerrado("SpeedX no deja consultar el Operation Log")
     if not isinstance(j, dict) or str(j.get("code")) != "200":
         raise RuntimeError("SpeedX Operation Log: respuesta no reconocida (code=%s)." % (j or {}).get("code"))
     logs = (j.get("payload") or {}).get("operationLogsDto")
@@ -78,6 +92,9 @@ def revisar(s, pendientes, consultar=operation_log, dormir=time.sleep, almacen=N
                 cache[t] = rs.decidir(consultar(s, t), almacen)
                 nuevos.update(cache[t]["tipos_nuevos"])
                 seguidos = 0
+            except HistorialCerrado as e:
+                detenido = CERRADO
+                continue
             except Freno as e:
                 cache[t] = None
                 errores.append("%s: %s" % (t, e))
@@ -168,6 +185,9 @@ def main():
         if summary:
             with open(summary, "a", encoding="utf-8") as f:
                 f.write("\n**Se detuvo antes de terminar:** %s\n" % info["detenido"])
+    if info["detenido"] == CERRADO:
+        print("AVISO: las deudas las sigue revisando AFLEX Managers Portal con la Lista de parcelas.")
+        return
     # Si SpeedX pidió parar o falló para todos, que la corrida quede en rojo para enterarse.
     if info["detenido"] and not info["detenido"].startswith("tope"):
         raise RuntimeError("SpeedX pidió parar: %s" % info["detenido"])

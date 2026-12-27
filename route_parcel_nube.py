@@ -36,6 +36,10 @@ NOMBRES = {
 }
 
 
+class SinRutas(ValueError):
+    """SpeedX entregó el Excel sin ninguna hoja: ese día no tiene paquetes en ruta (p. ej. Navidad)."""
+
+
 def norm(v):
     return re.sub(r"[^a-z0-9]", "", texto(v).lower())
 
@@ -89,7 +93,7 @@ def leer_route_parcel(datos):
     wb = load_workbook(io.BytesIO(datos), read_only=True, data_only=True)
     try:
         if not wb.worksheets:
-            raise ValueError("El archivo no tiene hojas.")
+            raise SinRutas("El archivo no tiene hojas.")
         rows = [list(r) for r in wb.worksheets[0].iter_rows(values_only=True)]
     finally:
         wb.close()

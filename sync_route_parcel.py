@@ -10,7 +10,7 @@ from pathlib import Path
 import sync_archuvo_nube as base
 import sync_speedx as sx
 from retorno_auto import Nube
-from route_parcel_nube import cargar_route_parcel, leer_route_parcel
+from route_parcel_nube import SinRutas, cargar_route_parcel, leer_route_parcel
 
 
 REPORTE_TIPO = "REPORT_ROUTE_PARCELS"
@@ -232,6 +232,15 @@ def recuperar(s, nube, fecha, carpeta):
     return fallaron
 
 
+def confirmar_sin_rutas(s, fecha):
+    """El Excel llegó vacío. Solo se acepta si la lista de rutas de SpeedX tampoco tiene entregas de ese día."""
+    hechos = entregados_speedx(s, fecha)
+    if hechos:
+        raise RuntimeError("SpeedX mandó el Route Parcel vacío, pero el %s tiene %d entregas. Se reintenta en la próxima corrida."
+                           % (fecha, hechos))
+    print("AVISO: el %s no tuvo entregas en SpeedX; no hay nada que cargar." % fecha)
+
+
 def main():
     fecha = base.fecha_objetivo()
     if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch" and os.environ.get("FECHA_MANUAL"):
@@ -255,7 +264,14 @@ def main():
         if not manual:
             recuperar(s, nube, fecha, carpeta)
         raise e
-    res = cargar_route_parcel(ruta, nube, solo_nomina=solo_nomina)
+    try:
+        res = cargar_route_parcel(ruta, nube, solo_nomina=solo_nomina)
+    except SinRutas:
+        fallaron = [] if manual else recuperar(s, nube, fecha, carpeta)
+        confirmar_sin_rutas(s, fecha)
+        if fallaron:
+            raise RuntimeError("Quedaron días sin recuperar: " + ", ".join(fallaron))
+        return
     print("Finalizado: %d filas. Por retornar ahora: %s. Cerradas por SpeedX: %s. Cerradas por recepción: %s."
           % (res["filas"], res.get("open_debts"), res.get("closed_sort_center"), res.get("closed_warehouse")))
     if res.get("unknown_rows"):

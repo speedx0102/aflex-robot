@@ -21,8 +21,8 @@ from zoneinfo import ZoneInfo
 import sync_archuvo_nube as base
 import sync_speedx as sx
 from retorno_auto import Nube
-from route_parcel_nube import cargar_route_parcel, leer_route_parcel
-from sync_route_parcel import FACILIDAD_LOGIN, comprobar_admin, descargar_route_parcel
+from route_parcel_nube import SinRutas, cargar_route_parcel, leer_route_parcel
+from sync_route_parcel import FACILIDAD_LOGIN, comprobar_admin, confirmar_sin_rutas, descargar_route_parcel
 
 
 def hoy_local():
@@ -104,7 +104,11 @@ def main():
     if modo == "intradia":
         fecha = hoy_local().isoformat()
         path = descargar_route_parcel(s, fecha, carpeta)
-        res = cargar_y_limpiar(nube, path)
+        try:
+            res = cargar_y_limpiar(nube, path)
+        except SinRutas:
+            confirmar_sin_rutas(s, fecha)
+            return 0
         print("Nómina de hoy (%s) actualizada: %d filas." % (fecha, res["filas"]))
         resumen(["## Nómina de hoy %s" % fecha, "- Filas cargadas (solo nómina): %d" % res["filas"]])
         return 0
