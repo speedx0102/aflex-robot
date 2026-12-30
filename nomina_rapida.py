@@ -6,6 +6,8 @@ retornos). Así Pagos muestra lo entregado del día casi en vivo.
 MODO=auditar: para cada día de los últimos DIAS días (sin hoy) compara los paquetes entregados (DELIVERED) que
 dice SpeedX con lo que tiene la nómina de la app, driver por driver. Si CORREGIR=true, vuelve a cargar en
 «solo nómina» los días que no cuadran. Las facturas ya pagadas conservan sus importes.
+Corre sola cada madrugada (10 días, corrigiendo): así entran los paquetes de una ruta que se entregaron días después.
+Si el reporte de SpeedX trae mucho menos que la app (llegó incompleto), ese día no se toca y la corrida queda en rojo.
 
 En ambos modos el Excel que se sube a la nube se borra después de cargarlo, para no llenar el almacenamiento
 (los datos ya quedaron en la base). Repo público: nunca se imprimen nombres ni trackings, solo cantidades.
@@ -23,6 +25,9 @@ import sync_speedx as sx
 from retorno_auto import Nube
 from route_parcel_nube import SinRutas, cargar_route_parcel, leer_route_parcel
 from sync_route_parcel import FACILIDAD_LOGIN, comprobar_admin, confirmar_sin_rutas, descargar_route_parcel
+
+
+MINIMO_REPORTE = 0.9  # con menos que esto de lo que ya tiene la app, el reporte se toma por incompleto
 
 
 def hoy_local():
@@ -125,6 +130,17 @@ def main():
         try:
             path = descargar_route_parcel(s, d, carpeta)
             sxc = entregados_por_driver(path, d)
+        except SinRutas:
+            try:  # feriado: solo es normal si SpeedX tampoco tiene entregas ni la app tiene paquetes ese día
+                confirmar_sin_rutas(s, d)
+                if app.get(d):
+                    raise RuntimeError("la app sí tiene paquetes ese día")
+                tabla.append("| %s | 0 | 0 | 0 | sin rutas |" % d)
+            except Exception as e:
+                fallos += 1
+                print("%s: Route Parcel vacío (%s)." % (d, str(e)[:120]))
+                tabla.append("| %s | — | — | — | reporte vacío, revisar |" % d)
+            continue
         except Exception as e:  # un día que no baja no detiene la auditoría
             fallos += 1
             print("%s: no se pudo bajar el Route Parcel (%s)." % (d, str(e)[:120]))
@@ -136,7 +152,10 @@ def main():
         if difs:
             malos += 1
             estado = "no cuadra"
-            if corregir:
+            if corregir and sum(sxc.values()) < sum(ap.values()) * MINIMO_REPORTE:
+                fallos += 1
+                estado = "reporte incompleto, no se tocó"
+            elif corregir:
                 try:
                     cargar_y_limpiar(nube, path)
                     estado = "corregido"

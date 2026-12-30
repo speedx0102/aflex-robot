@@ -43,6 +43,8 @@ Horario: 1:10/9:10 (BHM), 1:20/9:20 (MEM) y 1:30/9:30 (TCL), hora de Alabama, es
 
 **Recuperación de días faltantes.** Después de cargar ayer, el robot compara los 4 días anteriores: lo entregado según SpeedX contra lo que tiene la app. Si a la app le falta un día (la carga falló o GitHub la corrió a otra hora), lo carga en modo *solo nómina*, sin crear ni cerrar retornos. Variable de entorno opcional: `DIAS_RECUPERAR` (0 lo apaga).
 
+**Auditoría automática de nómina.** Cada madrugada (12:23 a. m. de Alabama) `nomina-rapida.yml` compara los últimos 10 días, driver por driver, con el Route Parcel de SpeedX y recarga en *solo nómina* los días que no cuadran, aunque falte un solo paquete. Así entran las rutas que se entregaron días después de su fecha. No toca retornos y las facturas pagadas conservan sus importes. Si un reporte llega con menos del 90 % de lo que ya tiene la app, ese día no se toca y la corrida queda en rojo.
+
 Los scripts anteriores (`sync_archuvo_nube.py`, `retorno_auto.py`) se conservan solo como referencia.
 
 Corre dos veces al día (1:00 y 9:00 de Alabama) sobre el día anterior: cargar el mismo día otra vez es seguro y capta lo que warehouse procesó por la mañana.

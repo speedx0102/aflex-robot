@@ -6,6 +6,10 @@ on:
   schedule:
     - cron: '5 7-23/2 * * *'
       timezone: America/Chicago
+    # Madrugada: audita los últimos 10 días driver por driver y recarga los que no cuadran (entregas tardías).
+    # Si cambias esta hora, cámbiala también abajo en MODO y CORREGIR.
+    - cron: '23 0 * * *'
+      timezone: America/Chicago
   workflow_dispatch:
     inputs:
       modo:
@@ -41,13 +45,13 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: python -m pip install -r requirements.txt
-      - name: Nómina (${{ inputs.modo || 'intradia' }})
+      - name: Nómina (${{ github.event.schedule == '23 0 * * *' && 'auditar' || inputs.modo || 'intradia' }})
         run: python nomina_rapida.py
         env:
           SPEEDX_USUARIO: ${{ secrets.SPEEDX_USUARIO }}
           SPEEDX_CLAVE: ${{ secrets.SPEEDX_CLAVE }}
           SYNC_EMAIL: ${{ secrets.SYNC_EMAIL }}
           SYNC_PASSWORD: ${{ secrets.SYNC_PASSWORD }}
-          MODO: ${{ inputs.modo || 'intradia' }}
-          DIAS: ${{ inputs.dias || '35' }}
-          CORREGIR: ${{ inputs.corregir && 'true' || 'false' }}
+          MODO: ${{ github.event.schedule == '23 0 * * *' && 'auditar' || inputs.modo || 'intradia' }}
+          DIAS: ${{ inputs.dias || '10' }}
+          CORREGIR: ${{ (github.event.schedule == '23 0 * * *' || inputs.corregir) && 'true' || 'false' }}
