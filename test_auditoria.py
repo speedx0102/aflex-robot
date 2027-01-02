@@ -50,6 +50,12 @@ class Auditoria(unittest.TestCase):
     def test_vacio_pero_app_tiene(self):
         self.assertEqual(self.correr(rp.SinRutas("vacío"), {"a": 5}), (1, 0))
 
+    def test_cuenta_por_fecha_de_ruta(self):  # v83: las facturas van por Complete Time; la auditoría no
+        nube = unittest.mock.Mock()
+        nube.rpc.return_value = [{"route_date": "2026-12-22", "driver": "Ana  P", "packages": 3}]
+        self.assertEqual(nr.nomina_app(nube, "2026-12-13"), {"2026-12-22": Counter({"ana p": 3})})
+        nube.rpc.assert_called_once_with("return_pay_entregados_ruta", {"p_from": "2026-12-13"})
+
 
 if __name__ == "__main__":
     unittest.main()

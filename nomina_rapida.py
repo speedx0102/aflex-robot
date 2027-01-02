@@ -52,13 +52,17 @@ def entregados_por_driver(path, fecha):
     return c
 
 
-def nomina_app(nube):
-    st = nube.rpc("return_pay_state", {})
-    rutas = (st or {}).get("routes") if isinstance(st, dict) else None
-    if not isinstance(rutas, list):
-        raise RuntimeError("return_pay_state no devolvió rutas.")
+def nomina_app(nube, desde):
+    """Paquetes entregados que ya tiene la app, por FECHA DE RUTA y driver.
+
+    Desde la v83 las facturas cuentan por Complete Time, así que return_pay_state ya no sirve para comparar con el
+    Route Parcel (que viene por fecha de ruta). Esta función de la base sí agrupa por fecha de ruta.
+    """
+    filas = nube.rpc("return_pay_entregados_ruta", {"p_from": desde})
+    if not isinstance(filas, list):
+        raise RuntimeError("return_pay_entregados_ruta no devolvió filas.")
     por = {}
-    for r in rutas:
+    for r in filas:
         d = str(r.get("route_date") or "")[:10]
         por.setdefault(d, Counter())[norm(r.get("driver"))] += int(r.get("packages") or 0)
     return por
@@ -121,7 +125,8 @@ def main():
     dias = int(os.environ.get("DIAS") or 35)
     corregir = (os.environ.get("CORREGIR") or "false").strip().lower() == "true"
     hoy = hoy_local()
-    app = nomina_app(nube)
+    desde = (hoy - timedelta(days=dias)).isoformat()
+    app = nomina_app(nube, desde)
     tabla = ["## Auditoría de nómina (%d días)%s" % (dias, " · corrigiendo" if corregir else " · solo revisar"), "",
              "| Día | SpeedX entregados | App antes | Drivers con diferencia | Estado |", "|---|---:|---:|---:|---|"]
     malos = fallos = 0
@@ -171,7 +176,7 @@ def main():
         except OSError:
             pass
     if corregir and malos:
-        despues = nomina_app(nube)
+        despues = nomina_app(nube, desde)
         tabla += ["", "Después de corregir (app): " + ", ".join(
             "%s=%d" % (d, sum(despues.get(d, Counter()).values()))
             for d in [(hoy - timedelta(days=n)).isoformat() for n in range(dias, 0, -1)])]
